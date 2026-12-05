@@ -12,7 +12,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import authenticity, china, config, db, images, notify, pipeline, ratelimit, scheduler, shoptrust
+from . import authenticity, china, config, db, images, notify, pipeline, ratelimit, scheduler, shoptrust, strict
 from .config import IMG_DIR, REF_DIR, ROOT, STATIC, UPLOAD_DIR, key_status
 from .sources import REGISTRY
 
@@ -323,7 +323,7 @@ def run_state(sid: int):
 
 # ---------- Treffer ----------
 @app.get("/api/items")
-def items(search_id: int | None = None, favorites: bool = False):
+def items(search_id: int | None = None, favorites: bool = False, all: bool = False):
     q, args = "SELECT * FROM items WHERE 1=1", []
     if search_id:
         q += " AND search_id=?"
@@ -338,10 +338,17 @@ def items(search_id: int | None = None, favorites: bool = False):
             locs.setdefault(l["item_id"], []).append(dict(l))
         hist = {r["item_id"]: r["n"] for r in c.execute(
             "SELECT item_id, COUNT(DISTINCT price) n FROM price_history GROUP BY item_id")}
+        srch = {r["id"]: (bool(r["image"]), (r["size"] or "")) for r in c.execute("SELECT id, image, size FROM searches")}
+    cfg = strict.settings()
+    out = []
     for it in rows:
         it["locations"] = locs.get(it["id"], [])
         it["price_changes"] = max(0, hist.get(it["id"], 1) - 1)
-    return rows
+        has_ref, size = srch.get(it["search_id"], (False, ""))
+        it["hidden"] = "" if it.get("favorite") else strict.hidden_reason(it, has_ref, size, cfg)
+        if all or not it["hidden"]:
+            out.append(it)
+    return out
 
 
 @app.get("/api/items/{iid}/history")

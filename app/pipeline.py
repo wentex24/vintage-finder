@@ -8,7 +8,7 @@ from pathlib import Path
 
 import httpx
 
-from . import ai, authenticity, china, db, images, notify, ratelimit, scoring, shoptrust
+from . import ai, authenticity, china, color, db, images, notify, ratelimit, scoring, shoptrust
 from . import config
 from .config import ROOT, USER_AGENT
 from .sources import PLATFORM_DOMAINS, REGISTRY, Ctx, Hit
@@ -18,6 +18,9 @@ NO_SHOPCHECK = PLATFORM_DOMAINS + china.REPLICA_DOMAINS
 
 log = logging.getLogger("pipeline")
 RUNS: dict[int, dict] = {}   # Fortschritt für das Dashboard
+
+
+IMAGE_URLS: dict[int, str] = {}  # öffentliche Bild-Links von Vorbildfotos (z. B. aus GitHub-Formular) – für Google Lens
 
 
 def _log(sid, msg):
@@ -135,7 +138,7 @@ async def _run(sid: int):
             hits, errs = [], []
             if src.supports_image and ref:
                 try:
-                    hits += await src.search_image(client, ref, None, ctx)
+                    hits += await src.search_image(client, ref, IMAGE_URLS.get(sid), ctx)
                 except Exception as e:
                     errs.append(str(e))
             if src.supports_text:
@@ -177,6 +180,14 @@ async def _run(sid: int):
     vec_of = {i: v for i, v in zip(idx, vecs)}
     ref_vec = (await asyncio.to_thread(images.embed_images, [ref]))[0] if ref else None
     text_vec = await asyncio.to_thread(images.embed_text, f"a photo of a {s['query']}")
+
+    # Farbe: Zielfarbe aus Suchwort/Vorbildfoto, dann jeden Treffer prüfen (strenger Filter, siehe strict.py)
+    tgt, tgt_src = await asyncio.to_thread(color.target, s["query"], ref_vec, ref)
+    if tgt:
+        _log(sid, f"Zielfarbe: {color.label(tgt)} (aus {tgt_src}) – andere Farben werden ausgeblendet")
+    for i, h in enumerate(hits):
+        variants = [st.get("label", "") for st in h.extra.get("styles", [])] or None
+        h.extra["color"] = await asyncio.to_thread(color.check, tgt, h.title, vec_of.get(i), mains[i], s["query"], variants)
     if images.CLIP_ERROR:
         _log(sid, images.CLIP_ERROR)
 
@@ -281,6 +292,8 @@ def _merge(sid, h: Hit, local_imgs, dh, vec) -> int | None:
             imgs = json.loads(row["images"] or "[]")
             merged = list(dict.fromkeys(imgs + local_imgs))[:16]
             upd = {"last_seen": now, "images": json.dumps(merged)}
+            if h.extra:  # z. B. neue Farbprüfung / Verfügbarkeit übernehmen
+                upd["extra"] = json.dumps({**json.loads(row["extra"] or "{}"), **h.extra})
             if h.price is not None and row["url"] == url and row["price"] != h.price:
                 upd["price"] = h.price
             if not row["clip"] and vec is not None:
@@ -337,8 +350,16 @@ def rescore(sid, ref_vec=None, text_vec=None, query=None, compute_match=True):
         extra_upd = None
         if it["replica"]:
             ex = it["extra"]
-            cost = china.costs(ex.get("price_cny") if ex.get("price_cny") is not None else
-                               (it["price"] / float(db.get_setting("china")["fx_cny_eur"]) if it["price"] is not None and it["currency"] == "CNY" else None))
+            fx = float(db.get_setting("china")["fx_cny_eur"])
+            if ex.get("price_cny") is not None:
+                cny = ex["price_cny"]
+            elif it["price"] is not None and it["currency"] == "CNY":
+                cny = it["price"]
+            elif it["price"] is not None and it["currency"] == "EUR":  # z. B. Doppelfit zeigt Euro
+                cny = round(it["price"] / fx, 2)
+            else:
+                cny = None
+            cost = china.costs(cny)
             ex.update({"label": china.REPLICA_LABEL, "cost": cost, "agent_links": china.agent_links(ex.get("supplier"))})
             extra_upd = ex
             sc["authenticity"] = {"value": 0, "why": "Replika – kein Original (fest)"}

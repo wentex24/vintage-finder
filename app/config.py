@@ -23,7 +23,8 @@ def env(name: str, default: str = "") -> str:
     # Test-Overrides (PORT/HOST) dürfen aus der Prozess-Umgebung kommen, Keys nie.
     if name in ("PORT", "HOST") and os.getenv(name):
         return os.environ[name]
-    return (_ENV.get(name) or default).strip()
+    # Auf GitHub gibt es keine .env – dort kommen die Keys verschlüsselt aus „Secrets“ als Umgebungsvariable.
+    return (_ENV.get(name) or (os.getenv(name) if os.getenv("GITHUB_ACTIONS") == "true" else "") or default).strip()
 
 
 EDITABLE = ("SERPAPI_KEY", "EBAY_CLIENT_ID", "EBAY_CLIENT_SECRET", "ANTHROPIC_API_KEY", "ETSY_API_KEY",

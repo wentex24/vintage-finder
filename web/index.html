@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Vintage Finder</title>
+<meta name="theme-color" content="#07080b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Vintage">
+<meta name="referrer" content="no-referrer">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="viewer.css">
+</head>
+<body>
+<div class="ambient" aria-hidden="true"></div>
+
+<header class="top">
+  <div class="top-row">
+    <h1 id="title">Funde</h1>
+    <button class="glass-btn" id="sortBtn" aria-label="Sortierung">Beste</button>
+  </div>
+  <p class="sub" id="updated">Lade …</p>
+  <nav class="chips" id="chips" aria-label="Suchen"></nav>
+</header>
+
+<main>
+  <section id="v-results">
+    <div id="summary"></div>
+    <div class="grid" id="grid"></div>
+    <p class="empty" id="empty" hidden></p>
+    <button class="link-btn" id="hiddenToggle" hidden></button>
+    <div class="grid dim" id="hiddenGrid" hidden></div>
+  </section>
+
+  <section id="v-favs" hidden>
+    <div class="grid" id="favGrid"></div>
+    <p class="empty" id="favEmpty">Noch keine Favoriten. Tippe auf das Herz bei einem Fund.</p>
+  </section>
+
+  <section id="v-searches" hidden>
+    <div class="card-glass">
+      <h2>Neue Suche</h2>
+      <p>Neue Suchen startest du bei GitHub mit dem Knopf <b>„Run workflow“</b>. Dort trägst du Suchbegriff, Größe, Höchstpreis und optional den Link zu einem Vorbildfoto ein. Nach etwa 5–10 Minuten stehen die Funde hier.</p>
+      <p class="hint">Tipp: Schreib die Farbe mit in den Suchbegriff, zum Beispiel <i>„Hollister Sherpa Hoodie blau“</i>. Dann siehst du nur blaue.</p>
+      <a class="btn-primary" id="runLink" target="_blank" rel="noopener">Suche bei GitHub starten</a>
+    </div>
+    <h2 class="sec">Gespeicherte Suchen</h2>
+    <div id="searchList"></div>
+    <p class="hint center" id="budget"></p>
+  </section>
+</main>
+
+<nav class="tabbar" aria-label="Bereiche">
+  <button data-tab="results" class="on"><svg viewBox="0 0 24 24"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg><span>Funde</span></button>
+  <button data-tab="favs"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg><span>Favoriten</span></button>
+  <button data-tab="searches"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><span>Suchen</span></button>
+</nav>
+
+<div class="scrim" id="scrim" hidden></div>
+<div class="sheet" id="sheet" hidden role="dialog" aria-modal="true">
+  <div class="grabber"></div>
+  <button class="sheet-close" id="sheetClose" aria-label="Schließen">✕</button>
+  <div id="sheetBody"></div>
+</div>
+
+<script src="viewer.js"></script>
+</body>
+</html>

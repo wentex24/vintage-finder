@@ -6,3 +6,5 @@ referenzen/
 .impeccable/
 *.db
 *.log
+_site/
+.fastembed/

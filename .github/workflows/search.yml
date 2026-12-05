@@ -1,0 +1,95 @@
+name: Vintage-Suche
+
+on:
+  schedule:
+    - cron: "15 5 * * *"   # täglich ca. 6:15 Uhr deutscher Zeit
+  workflow_dispatch:
+    inputs:
+      aktion:
+        description: "Was soll passieren?"
+        type: choice
+        options: [suchen, alle neu suchen, loeschen]
+        default: suchen
+      suchbegriff:
+        description: "Suchbegriff (Farbe mit reinschreiben, z. B. Hollister Sherpa Hoodie blau)"
+        required: false
+      groesse:
+        description: "Größe (z. B. M) – leer = egal"
+        required: false
+      max_preis:
+        description: "Höchstpreis in Euro – leer = egal"
+        required: false
+      bild_link:
+        description: "Link zu einem Vorbildfoto (optional)"
+        required: false
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: vintage-suche
+  cancel-in-progress: false
+
+jobs:
+  suche:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    env:
+      FASTEMBED_CACHE_PATH: ${{ github.workspace }}/.fastembed
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Gespeicherte Daten holen (Suchverlauf, Google-Zähler)
+        uses: actions/cache@v4
+        with:
+          path: data
+          key: vf-data-${{ github.run_id }}
+          restore-keys: vf-data-
+
+      - name: Bildvergleich-Modell (CLIP) aus dem Cache
+        uses: actions/cache@v4
+        with:
+          path: .fastembed
+          key: vf-clip-v1
+
+      - name: Pakete installieren
+        run: pip install -r requirements.txt
+
+      - name: Suchen und Handy-Seite bauen
+        env:
+          SERPAPI_KEY: ${{ secrets.SERPAPI_KEY }}
+          EBAY_CLIENT_ID: ${{ secrets.EBAY_CLIENT_ID }}
+          EBAY_CLIENT_SECRET: ${{ secrets.EBAY_CLIENT_SECRET }}
+          VF_ACTION: ${{ inputs.aktion }}
+          VF_QUERY: ${{ inputs.suchbegriff }}
+          VF_SIZE: ${{ inputs.groesse }}
+          VF_MAX_PRICE: ${{ inputs.max_preis }}
+          VF_IMAGE_URL: ${{ inputs.bild_link }}
+        run: python -m app.gh_run
+
+      - name: Gespeicherte Suchen sichern
+        run: |
+          if ! git diff --quiet -- searches.json; then
+            git config user.name "vintage-bot"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add searches.json
+            git commit -m "Suchen aktualisiert"
+            git push
+          fi
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - id: deploy
+        uses: actions/deploy-pages@v4

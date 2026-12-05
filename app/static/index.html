@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#07080b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Vintage">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Vintage Finder</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/static/icon-180.png">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="ambient" aria-hidden="true"></div>
+<header class="top">
+  <div class="brand">Vintage Finder</div>
+  <nav id="nav">
+    <button data-view="setup">Einrichtung</button>
+    <button data-view="search">Suche starten</button>
+    <button data-view="results">Ergebnisse</button>
+    <button data-view="saved">Suchaufträge</button>
+    <button data-view="favorites">Merkliste</button>
+    <button data-view="replica">Replika</button>
+    <button data-view="settings">Einstellungen</button>
+  </nav>
+</header>
+
+<main>
+  <!-- EINRICHTUNG -->
+  <section id="view-setup" class="view">
+    <div class="setup">
+      <h1>Einrichtung</h1>
+      <p class="lead">Die App sucht nicht selbst im Internet herum, sondern fragt bei ein paar Diensten nach. Für jeden Dienst
+        brauchst du einmal einen <b>Zugangsschlüssel</b> – eine lange Kette aus Buchstaben und Zahlen, so etwas wie ein
+        Passwort für Programme. Alles hier ist <b>kostenlos</b>. Gib nirgends Zahlungsdaten ein.</p>
+      <p id="setupProgress" class="progress"></p>
+
+      <details class="step" data-step="serp">
+        <summary><span class="num">1</span><span class="tt">Google-Suche freischalten</span><span class="st"></span></summary>
+        <div class="body">
+          <p><b>Was ist das?</b> Ein Dienst namens SerpApi sucht für die App bei Google – auch mit deinem Foto (Google Lens).
+            Darüber findet die App Angebote auf Vinted, Kleinanzeigen, Depop, Grailed und in kleinen Online-Shops.
+            Ohne diesen Schritt findet die App fast nichts.</p>
+          <p><b>Kostet:</b> nichts. 250 Suchen im Monat sind frei, die App hört von selbst bei 240 auf.</p>
+          <ol>
+            <li><a href="https://serpapi.com/users/sign_up" target="_blank" rel="noopener">Hier ein Konto anlegen</a>
+              (E-Mail und Handynummer bestätigen).</li>
+            <li><a href="https://serpapi.com/manage-api-key" target="_blank" rel="noopener">Hier den Schlüssel kopieren</a>
+              (steht unter „Your Private API Key“).</li>
+            <li>Unten einfügen und auf „Speichern und testen“ klicken.</li>
+          </ol>
+          <label class="field"><span>Schlüssel</span><input data-key="SERPAPI_KEY" data-status="SERPAPI_KEY" data-ph="hier einfügen" spellcheck="false" autocomplete="off"></label>
+          <div class="act"><button class="primary small" data-save="serpapi">Speichern und testen</button><span class="msg"></span></div>
+        </div>
+      </details>
+
+      <details class="step" data-step="ebay">
+        <summary><span class="num">2</span><span class="tt">eBay verbinden</span><span class="st"></span></summary>
+        <div class="body">
+          <p><b>Was ist das?</b> eBay bietet einen offiziellen Zugang für Programme. Damit durchsucht die App eBay direkt –
+            mit allen Fotos, Versandkosten und Verkäuferbewertungen, auch per Foto.</p>
+          <p><b>Kostet:</b> nichts. Die Freischaltung kann bis zu einem Tag dauern.</p>
+          <ol>
+            <li><a href="https://developer.ebay.com/signin" target="_blank" rel="noopener">Hier</a> auf „Join“ klicken und ein
+              Entwicklerkonto anlegen (geht auch mit deinem normalen eBay-Konto).</li>
+            <li>Danach oben rechts auf deinen Namen → <b>Application Keysets</b>. Bei <b>Production</b> auf
+              <b>Create a keyset</b> klicken und irgendeinen Namen eingeben, z. B. „vintage-finder“.</li>
+            <li>Fragt eBay nach „Marketplace Account Deletion“: <b>Exemption</b> bzw. „I do not persist eBay data“ wählen
+              und als Grund „private search tool, read-only“ schreiben.</li>
+            <li>Im Production-Kasten stehen jetzt zwei Schlüssel. Beide unten einfügen.</li>
+          </ol>
+          <div class="row tight">
+            <label class="field grow"><span>App ID (Client ID)</span><input data-key="EBAY_CLIENT_ID" data-status="EBAY_CLIENT_ID" data-ph="hier einfügen" spellcheck="false" autocomplete="off"></label>
+            <label class="field grow"><span>Cert ID (Client Secret)</span><input data-key="EBAY_CLIENT_SECRET" data-status="EBAY_CLIENT_ID" data-ph="hier einfügen" spellcheck="false" autocomplete="off"></label>
+          </div>
+          <div class="act"><button class="primary small" data-save="ebay">Speichern und testen</button><span class="msg"></span></div>
+        </div>
+      </details>
+
+      <details class="step" data-step="refs">
+        <summary><span class="num">3</span><span class="tt">Vorbild-Fotos hinlegen</span><span class="st"></span></summary>
+        <div class="body">
+          <p><b>Was ist das?</b> Fotos von Teilen, die du suchst – zum Beispiel der Hollister-Sherpa-Hoodie, den du willst.
+            Die App vergleicht jeden Fund mit diesem Foto und zeigt dir, wie ähnlich er ist.</p>
+          <p>Leg die Fotos in den Ordner <b>referenzen</b>. Du kannst ein Foto auch direkt bei „Suche starten“ hineinziehen.</p>
+          <div class="act"><button class="ghost small" id="openRefs">Ordner öffnen</button><span class="msg" id="refCount"></span></div>
+        </div>
+      </details>
+
+      <h2>Freiwillig</h2>
+
+      <details class="step" data-step="ntfy" data-opt="1">
+        <summary><span class="num">4</span><span class="tt">Benachrichtigung aufs Handy</span><span class="st"></span></summary>
+        <div class="body">
+          <p><b>Was ist das?</b> Wenn ein richtig guter Treffer auftaucht, bekommst du eine Nachricht mit Foto aufs Handy.
+            Das läuft über die kostenlose App „ntfy“, ganz ohne Konto.</p>
+          <ol>
+            <li>Die App <b>ntfy</b> aufs Handy laden (App Store bzw. Play Store).</li>
+            <li>Unten auf „Namen erzeugen“ klicken. Das ist dein geheimer Kanal – wer den Namen kennt, kann mitlesen.</li>
+            <li>In der ntfy-App auf „+“ tippen und genau diesen Namen eingeben.</li>
+            <li>„Speichern und testen“ – auf dem Handy sollte eine Nachricht ankommen.</li>
+          </ol>
+          <div class="row tight">
+            <label class="field grow"><span>Name des Kanals</span><input data-key="NTFY_TOPIC" data-status="NTFY_TOPIC" data-ph="z. B. vf-k39dj2x8q" spellcheck="false" autocomplete="off"></label>
+            <button class="ghost small" id="genTopic" type="button">Namen erzeugen</button>
+          </div>
+          <div class="act"><button class="primary small" data-save="ntfy">Speichern und testen</button><span class="msg"></span></div>
+        </div>
+      </details>
+
+      <details class="step" data-step="etsy" data-opt="1">
+        <summary><span class="num">5</span><span class="tt">Etsy verbinden</span><span class="st"></span></summary>
+        <div class="body">
+          <p><b>Was ist das?</b> Etsy-Angebote findet die App auch über die Google-Suche. Mit eigenem Zugang bekommt sie
+            mehr Fotos und genauere Angaben, etwa „hergestellt 2000–2006“.</p>
+          <ol>
+            <li>Bei Etsy einloggen, dann <a href="https://www.etsy.com/developers/register" target="_blank" rel="noopener">hier eine App anlegen</a>
+              (Name egal, Beschreibung z. B. „private, read-only search tool“).</li>
+            <li>Unter „Your Apps“ stehen <b>Keystring</b> und <b>Shared Secret</b>. Beide unten einfügen.</li>
+          </ol>
+          <div class="row tight">
+            <label class="field grow"><span>Keystring</span><input data-key="ETSY_API_KEY" data-status="ETSY_API_KEY" data-ph="hier einfügen" spellcheck="false" autocomplete="off"></label>
+            <label class="field grow"><span>Shared Secret</span><input data-key="ETSY_SHARED_SECRET" data-status="ETSY_API_KEY" data-ph="hier einfügen" spellcheck="false" autocomplete="off"></label>
+          </div>
+          <div class="act"><button class="primary small" data-save="etsy">Speichern und testen</button><span class="msg"></span></div>
+        </div>
+      </details>
+
+      <div class="step static">
+        <div class="summary"><span class="num">–</span><span class="tt">KI-Echtheitsprüfung</span><span class="st off">Nicht nötig</span></div>
+        <div class="body"><p>Die Prüfung der Fotos durch eine KI (Claude) kostet pro Artikel ein paar Cent und ist deshalb aus.
+          Alles andere funktioniert ohne. Bei den Treffern steht dann bei Echtheit „nicht geprüft“.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SUCHE -->
+  <section id="view-search" class="view">
+    <h1>Neue Suche</h1>
+    <form id="searchForm" class="search-form">
+      <label class="field wide">
+        <span>Suchtext</span>
+        <input name="query" required placeholder="z. B. Hollister sherpa hoodie vintage" autocomplete="off">
+      </label>
+      <div class="image-pick">
+        <div id="drop" class="drop" tabindex="0">
+          <img id="dropImg" alt="" hidden>
+          <div id="dropHint"><span class="d-only">Bild hierher ziehen, <b>Strg+V</b> zum Einfügen<br>oder klicken zum Hochladen</span><span class="t-only"><b>Foto wählen</b><br>Tippen, um ein Bild aus deinen Fotos zu nehmen</span></div>
+          <input id="fileIn" type="file" accept="image/*" hidden>
+        </div>
+        <div>
+          <div class="sub">Oder aus <code>./referenzen</code></div>
+          <div id="refGrid" class="ref-grid"></div>
+          <button type="button" id="clearImg" class="ghost small" hidden>Bild entfernen</button>
+        </div>
+      </div>
+      <div class="row">
+        <label class="field"><span>Größe</span>
+          <select name="size"><option value="">egal</option><option>XS</option><option>S</option><option>M</option><option>L</option><option>XL</option><option>XXL</option></select>
+        </label>
+        <label class="field"><span>Max-Preis (€, inkl. Versand)</span><input name="max_price" type="number" min="0" step="1" placeholder="egal"></label>
+        <label class="field"><span>Land / Versand</span>
+          <select name="country"><option value="de">Deutschland</option><option value="at">Österreich</option><option value="fr">Frankreich</option><option value="it">Italien</option><option value="nl">Niederlande</option><option value="pl">Polen</option><option value="gb">UK</option><option value="us">USA</option></select>
+        </label>
+      </div>
+      <div class="row">
+        <label class="check"><input type="checkbox" name="save"> Als Suchauftrag speichern, automatisch alle</label>
+        <label class="field inline"><input name="interval_min" type="number" min="10" value="1440"> <span>Minuten</span></label>
+      </div>
+      <div class="row">
+        <button class="primary" type="submit">Suche starten</button>
+        <span id="keyWarn" class="muted"></span>
+      </div>
+    </form>
+  </section>
+
+  <!-- ERGEBNISSE / MERKLISTE / REPLIKA teilen sich das Raster -->
+  <section id="view-results" class="view">
+    <div class="results-head">
+      <h1 id="resTitle">Ergebnisse</h1>
+      <div id="runBox" class="runbox" hidden>
+        <div class="runstate"><span id="runState"></span><button class="ghost small" id="runToggle">Log</button></div>
+        <pre id="runLog" hidden></pre>
+      </div>
+      <p id="replicaNote" class="replica-note" hidden>
+        Alle Treffer hier sind als <b>REPLIKA – kein Original, nicht als Original weiterverkaufbar</b> markiert.
+        Ihr Echtheits-Score ist immer 0, stattdessen gibt es einen Qualitäts-Score. Replikas sind Markenfälschungen:
+        Der Zoll kann sie beim Import beschlagnahmen, Weiterverkauf ist strafbar.
+      </p>
+      <details id="repImport" class="rep-import" hidden>
+        <summary>Supplier-Link hinzufügen (Weidian, Taobao/Tmall, 1688)</summary>
+        <form id="repForm">
+          <div class="row">
+            <label class="field grow"><span>Supplier-Link</span><input name="url" required placeholder="https://weidian.com/item.html?itemID=…"></label>
+            <label class="field"><span>Preis (¥)</span><input name="price_cny" type="number" step="0.01" min="0" style="width:7em"></label>
+            <label class="field"><span>Referenz für Match</span><select name="search_id" id="repSearch"></select></label>
+          </div>
+          <div class="row">
+            <label class="field grow"><span>Titel</span><input name="title" placeholder="z. B. Sherpa Zip Hoodie grau"></label>
+            <label class="field"><span>Supplier-Bewertung</span><input name="rating" type="number" step="0.1" min="0" max="5" style="width:6em"></label>
+            <label class="field"><span>Verkäufe</span><input name="sales" type="number" min="0" style="width:6em"></label>
+          </div>
+          <label class="field"><span>Beschreibung (Material, Baumwollanteil, Grammatur … – gerne auch chinesisch)</span><textarea name="description" rows="2"></textarea></label>
+          <div class="rep-imgs">
+            <div><div class="sub">Produktfotos – Bild-URLs (eine pro Zeile) oder Dateien hineinziehen</div>
+              <textarea name="image_urls" rows="2" placeholder="https://…"></textarea>
+              <div class="mini-drop" id="repPhotos"><span class="hint">Fotos hierher ziehen oder klicken</span><input type="file" accept="image/*" multiple hidden><div class="pv"></div></div></div>
+            <div><div class="sub">QC-Fotos (Quality Control vom Agent)</div>
+              <textarea name="qc_urls" rows="2" placeholder="https://…"></textarea>
+              <div class="mini-drop" id="repQc"><span class="hint">QC-Fotos hierher ziehen oder klicken</span><input type="file" accept="image/*" multiple hidden><div class="pv"></div></div></div>
+          </div>
+          <button class="primary small" type="submit">Hinzufügen</button>
+        </form>
+      </details>
+    </div>
+    <div class="mbar">
+      <button class="chip" id="mFilter" type="button">Filter</button>
+      <select class="chip" id="mSort" aria-label="Sortierung">
+        <option value="total">Beste zuerst</option><option value="match">Ähnlichste</option><option value="deal">Bester Deal</option>
+        <option value="price_asc">Günstigste</option><option value="date">Neueste</option>
+      </select>
+      <button class="chip" id="mCompare" type="button" hidden>Vergleichen</button>
+    </div>
+    <div class="toolbar" id="toolbar">
+      <div class="sheet-head m-only"><span>Filter &amp; Sortierung</span><button class="chip strong" id="filterDone" type="button">Fertig</button></div>
+      <select id="fSearch"></select>
+      <select id="fSort">
+        <option value="total">Gesamt-Score</option><option value="match">Match</option>
+        <option value="authenticity">Echtheit</option><option value="deal">Deal</option>
+        <option value="seller">Verkäufer</option><option value="condition">Zustand</option>
+        <option value="shop">Shop-Vertrauen</option><option value="quality">Qualität (Replika)</option>
+        <option value="price_asc">Preis aufsteigend</option><option value="price_desc">Preis absteigend</option>
+        <option value="date">Neueste zuerst</option>
+      </select>
+      <select id="fSource"><option value="">Alle Quellen</option></select>
+      <input id="fDomain" placeholder="Website" size="12">
+      <select id="fSize"><option value="">Alle Größen</option><option>XS</option><option>S</option><option>M</option><option>L</option><option>XL</option><option>XXL</option></select>
+      <input id="fMax" type="number" placeholder="max €" style="width:6em">
+      <label class="minscore">min <select id="fMinKey"><option value="total">Gesamt</option><option value="match">Match</option><option value="deal">Deal</option><option value="seller">Verkäufer</option><option value="condition">Zustand</option><option value="shop">Shop</option><option value="authenticity">Echtheit</option><option value="quality">Qualität</option></select>
+        <input id="fMin" type="range" min="0" max="100" value="0"><output id="fMinOut">0</output></label>
+      <label class="check"><input type="checkbox" id="fNew"> nur neue</label>
+      <div class="spacer"></div>
+      <button id="markSeen" class="ghost small">Alle gesehen</button>
+      <div class="seg"><button data-mode="grid" class="on">Raster</button><button data-mode="table">Tabelle</button></div>
+      <button id="compareBtn" class="primary small" disabled>Vergleichen (0)</button>
+    </div>
+    <div id="count" class="muted"></div>
+    <div id="grid" class="grid"></div>
+    <div id="table" class="table-wrap" hidden></div>
+  </section>
+
+  <!-- SUCHAUFTRÄGE -->
+  <section id="view-saved" class="view">
+    <h1>Gespeicherte Suchaufträge</h1>
+    <div id="savedList"></div>
+  </section>
+
+  <!-- EINSTELLUNGEN -->
+  <section id="view-settings" class="view">
+    <h1>Einstellungen</h1>
+    <div class="settings">
+      <div>
+        <h2>Quellen</h2>
+        <div id="srcList"></div>
+      </div>
+      <div>
+        <h2>Gewichtung Gesamt-Score</h2>
+        <div id="weights"></div>
+        <h2>Benachrichtigung</h2>
+        <label class="field"><span>Push ab Gesamt-Score</span><input id="notifyThr" type="number" min="0" max="100"></label>
+        <button id="ntfyTest" class="ghost small">Test-Push senden</button>
+        <h2>Echtheit & Shop-Prüfung</h2>
+        <label class="field"><span>Automatische Echtheitsprüfungen pro Lauf (kostet Geld: je ca. 6–8 Cent; 0 = aus)</span><input id="authN" type="number" min="0" max="20"></label>
+        <label class="field"><span>… nur für Treffer ab Match-Score</span><input id="authMin" type="number" min="0" max="100"></label>
+        <label class="field"><span>Neue Shops prüfen pro Lauf (je 2 Google-Suchen)</span><input id="shopN" type="number" min="0" max="30"></label>
+        <p class="muted">Die Merkmale für die Echtheitsprüfung stehen in <code>authenticity_rules.md</code> – frei bearbeitbar.</p>
+        <h2>China-Agent-Bereich</h2>
+        <div class="row tight">
+          <label class="field"><span>Kurs ¥→€</span><input id="cnFx" type="number" step="0.001" style="width:6em"></label>
+          <label class="field"><span>Agent-Gebühr %</span><input id="cnFee" type="number" step="0.5" style="width:5em"></label>
+          <label class="field"><span>China-Versand ¥</span><input id="cnDom" type="number" style="width:5em"></label>
+          <label class="field"><span>Versand nach DE €</span><input id="cnShip" type="number" style="width:5em"></label>
+        </div>
+        <label class="field wide"><span>LitBuy-Link-Vorlage</span><input id="tplLit" placeholder="https://…{platform}…{id}…"></label>
+        <label class="field wide"><span>HipoBuy-Link-Vorlage</span><input id="tplHipo" placeholder="https://…{platform}…{id}…"></label>
+        <p class="muted">Das Link-Format der Agents ist nicht öffentlich dokumentiert. So geht's: einen beliebigen Artikel bei LitBuy bzw. HipoBuy
+          öffnen, die Adresse kopieren, die Artikelnummer durch <code>{id}</code> und die Plattform (weidian/taobao/1688) durch
+          <code>{platform}</code> ersetzen. <code>{url}</code> setzt den ganzen Supplier-Link ein.</p>
+        <h2>Kontingent</h2>
+        <label class="field"><span>Max. Suchvarianten pro Quelle und Lauf</span><input id="maxQ" type="number" min="1" max="12"></label>
+        <label class="field"><span>Google-Suchen pro Monat höchstens (0 = kein Limit)</span><input id="serpBudget" type="number" min="0"></label>
+        <p class="muted" id="serpUsed"></p>
+        <p class="muted">Jede Variante kostet 1 Google-Suche aus dem kostenlosen Kontingent (ca. 250 im Monat).
+          1 Variante × 6 Google-Quellen + Lens ≈ 7–8 Suchen pro Lauf, jeder neue Shop-Check 2 weitere. Ist das Limit erreicht,
+          pausieren die Google-Quellen bis zum Monatsersten – es wird nie etwas berechnet.</p>
+        <button id="saveSettings" class="primary small">Speichern</button>
+        <h2>Zugänge</h2>
+        <div id="keys"></div>
+        <p class="muted">Zugänge trägst du unter <a href="#setup" data-goto="setup">Einrichtung</a> ein.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- Handy: Tab-Leiste -->
+<nav class="tabbar" id="tabbar" aria-label="Hauptnavigation">
+  <button data-view="search"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg><span>Suche</span></button>
+  <button data-view="results"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg><span>Treffer</span></button>
+  <button data-view="favorites"><svg viewBox="0 0 24 24"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2Z"/></svg><span>Merkliste</span></button>
+  <button data-view="saved"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span>Aufträge</span></button>
+  <button id="moreBtn" data-more><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="18" cy="12" r="1.4"/></svg><span>Mehr</span></button>
+</nav>
+<div class="scrim" id="scrim" hidden></div>
+<div class="sheet" id="moreSheet" hidden>
+  <div class="grabber"></div>
+  <div class="list">
+    <button data-view="setup"><span>Einrichtung</span><i>›</i></button>
+    <button data-view="replica"><span>Replika</span><i>›</i></button>
+    <button data-view="settings"><span>Einstellungen</span><i>›</i></button>
+  </div>
+</div>
+<div class="sheet detail" id="detail" hidden>
+  <div class="grabber"></div>
+  <button class="sheet-x" id="detailClose" aria-label="Schließen">×</button>
+  <div id="detailBody"></div>
+</div>
+
+<!-- Lightbox -->
+<div id="lb" class="lb" hidden>
+  <button class="lb-x" id="lbClose" aria-label="Schließen">×</button>
+  <button class="lb-nav prev" id="lbPrev" aria-label="Zurück">‹</button>
+  <div class="lb-stage" id="lbStage"><img id="lbImg" alt=""></div>
+  <button class="lb-nav next" id="lbNext" aria-label="Weiter">›</button>
+  <div class="lb-foot"><span id="lbCap"></span><span id="lbIdx"></span></div>
+</div>
+
+<!-- Vergleich -->
+<div id="cmp" class="cmp" hidden>
+  <div class="cmp-head"><h2>Vergleich</h2><button class="ghost" id="cmpClose">Schließen</button></div>
+  <div id="cmpBody" class="cmp-body"></div>
+</div>
+
+<script src="/static/app.js"></script>
+</body>
+</html>

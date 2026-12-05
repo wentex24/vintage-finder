@@ -15,7 +15,8 @@ const PLATFORMS = [
 const platOf = (i) => (PLATFORMS.find(([k, , f]) => k !== "shops" && f(i)) || ["shops"])[0];
 PLATFORMS.push(["shops", "Shops", (i) => platOf(i) === "shops"]);
 const state = { data: null, search: "all", sort: "best", tab: "results", showHidden: false, favs: new Set(JSON.parse(localStorage.getItem(FAV_KEY) || "[]")),
-  plats: new Set(JSON.parse(localStorage.getItem(PLAT_KEY) || "[]")) };  // leer = alle
+  plats: new Set(JSON.parse(localStorage.getItem(PLAT_KEY) || "[]")),  // leer = alle
+  pending: JSON.parse(localStorage.getItem("vf-laufend") || "null") };
 
 const COLOR_HEX = { "Schwarz": "#111", "Weiß": "#f4f4f0", "Grau": "#8d8f94", "Blau": "#5b8fd8", "Dunkelblau": "#1f2f5c",
   "Rot": "#c4363a", "Grün": "#4f8a4f", "Gelb": "#e6c84a", "Orange": "#e48a3a", "Rosa": "#eaa1b8", "Lila": "#8a5ac8",
@@ -26,7 +27,8 @@ const SCORE_LABELS = { match: "Sieht gleich aus", deal: "Preis", seller: "Verkä
 // Repo-Link aus der Adresse ableiten: <name>.github.io/<repo>/
 const owner = location.hostname.split(".")[0];
 const repo = location.pathname.split("/").filter(Boolean)[0] || "vintage-finder";
-const RUN_URL = `https://github.com/${owner}/${repo}/actions/workflows/search.yml`;
+const API = "https://vintage-finder-api.schul-tycoon.workers.dev";  // kostenloser Such-Helfer (Cloudflare)
+const PENDING_KEY = "vf-laufend";
 
 function fmtPrice(p, cur = "EUR") {
   if (p == null) return "Preis ?";
@@ -72,7 +74,8 @@ function sorted(list) {
 function render() {
   const d = state.data;
   if (!d) return;
-  const inSearch = d.items.filter((i) => state.search === "all" || i.search_id === state.search);
+  if (state.search === "pending" && !state.pending) state.search = "all";
+  const inSearch = state.search === "pending" ? [] : d.items.filter((i) => state.search === "all" || i.search_id === state.search);
   const items = inSearch.filter((i) => !state.plats.size || state.plats.has(platOf(i)));
   const counts = {};
   inSearch.filter((i) => !i.hidden).forEach((i) => (counts[platOf(i)] = (counts[platOf(i)] || 0) + 1));
@@ -82,11 +85,24 @@ function render() {
   const shown = sorted(items.filter((i) => !i.hidden));
   const hidden = items.filter((i) => i.hidden);
 
-  $("#chips").innerHTML = [`<button class="chip ${state.search === "all" ? "on" : ""}" data-s="all">Alle<small>${d.items.filter((i) => !i.hidden).length}</small></button>`]
+  $("#chips").innerHTML = (state.pending ? `<button class="chip ${state.search === "pending" ? "on" : ""}" data-s="pending">Neu: ${esc(state.pending.query)}<small>${state.pending.hits.length}</small></button>` : "") + [`<button class="chip ${state.search === "all" ? "on" : ""}" data-s="all">Alle<small>${d.items.filter((i) => !i.hidden).length}</small></button>`]
     .concat(d.searches.map((s) => `<button class="chip ${state.search === s.id ? "on" : ""}" data-s="${s.id}">${esc(s.query)}${s.size ? " · " + esc(s.size) : ""}<small>${s.shown}</small></button>`)).join("");
 
   const s = d.searches.find((x) => x.id === state.search);
   $("#summary").innerHTML = state.plats.size ? "" : s ? summaryHtml(s) : (d.searches.length === 1 ? summaryHtml(d.searches[0]) : "");
+  if (state.search === "pending" && state.pending) {
+    const p = state.pending;
+    const hits = p.hits.filter((h) => !state.plats.size || state.plats.has(platOf({ source: h.source, domain: h.domain, replica: false })));
+    $("#banner").hidden = false;
+    $("#banner").innerHTML = p.started
+      ? `<i class="spin"></i><span><b>${hits.length} schnelle Treffer.</b> Die genaue Prüfung (gleiche Farbe, wirklich gleich) läuft – in ca. 3–5 Min. siehst du hier nur noch die passenden.</span>`
+      : `<span><b>${hits.length} schnelle Treffer.</b> Die genaue Prüfung konnte nicht gestartet werden.</span>`;
+    $("#summary").innerHTML = "";
+    $("#grid").innerHTML = hits.map(instantCard).join("");
+    $("#empty").hidden = hits.length > 0; $("#empty").textContent = "Keine schnellen Treffer – warte auf die genaue Prüfung.";
+    $("#hiddenToggle").hidden = true; $("#hiddenGrid").hidden = true;
+  } else {
+  if (!state.pending || state.search !== "pending") $("#banner").hidden = !$("#banner").textContent.startsWith("Genaue Prüfung fertig");
   $("#grid").innerHTML = shown.map(cardHtml).join("");
   $("#empty").hidden = shown.length > 0;
   $("#empty").textContent = d.searches.length ? "Noch keine Funde, die wirklich gleich aussehen." : "Noch keine Suche. Leg im Tab „Suchen“ eine an.";
@@ -94,6 +110,7 @@ function render() {
   $("#hiddenToggle").textContent = state.showHidden ? "Ausgeblendete wieder verstecken" : `${hidden.length} ausgeblendete Funde anzeigen (andere Farbe / sieht nicht gleich aus)`;
   $("#hiddenGrid").hidden = !state.showHidden;
   $("#hiddenGrid").innerHTML = state.showHidden ? hidden.map(cardHtml).join("") : "";
+  }
 
   const favs = d.items.filter((i) => state.favs.has(i.id));
   $("#favGrid").innerHTML = favs.map(cardHtml).join("");
@@ -101,7 +118,7 @@ function render() {
 
   $("#searchList").innerHTML = d.searches.map((x) => `<div class="srow"><div><b>${esc(x.query)}</b>
     <span>${[x.size && "Größe " + x.size, x.max_price && "bis " + fmtPrice(x.max_price), x.color && "nur " + colorName(x.color), x.image_url && "mit Vorbildfoto"].filter(Boolean).map(esc).join(" · ") || "ohne Filter"}</span><br>
-    <span>Zuletzt gesucht ${ago(x.last_run)}</span></div>
+    <span>Zuletzt gesucht ${ago(x.last_run)}</span><br><button class="del" data-del="${esc(x.query)}">Suche löschen</button></div>
     <div class="n"><b>${x.shown}</b><span>passend</span></div></div>`).join("") || '<p class="empty">Noch keine gespeicherte Suche.</p>';
   $("#budget").textContent = d.serp ? `Google-Suchen diesen Monat: ${d.serp.used} von ${d.serp.budget} (kostenlos)` : "";
   $("#updated").textContent = `Aktualisiert ${ago(d.updated)} · ${shown.length} passende Funde` + (state.plats.size ? " (gefiltert)" : "");
@@ -164,6 +181,8 @@ document.addEventListener("click", (e) => {
   if (f) { e.stopPropagation(); toggleFav(+f.dataset.fav); return; }
   const c = e.target.closest(".card, .pick");
   if (c) { openDetail(+c.dataset.id); return; }
+  const dl = e.target.closest("[data-del]");
+  if (dl) { deleteSearch(dl.dataset.del); return; }
   const pc = e.target.closest("[data-p]");
   if (pc) {
     const k = pc.dataset.p;
@@ -172,7 +191,7 @@ document.addEventListener("click", (e) => {
     render(); return;
   }
   const ch = e.target.closest(".chip");
-  if (ch) { state.search = ch.dataset.s === "all" ? "all" : +ch.dataset.s; state.showHidden = false; render(); scrollTo({ top: 0, behavior: "smooth" }); return; }
+  if (ch) { state.search = ["all", "pending"].includes(ch.dataset.s) ? ch.dataset.s : +ch.dataset.s; state.showHidden = false; render(); scrollTo({ top: 0, behavior: "smooth" }); return; }
   const t = e.target.closest("[data-tab]");
   if (t) {
     state.tab = t.dataset.tab;
@@ -190,10 +209,98 @@ $("#sheetClose").onclick = closeDetail;
 let y0 = null;
 $("#sheet").addEventListener("touchstart", (e) => { y0 = $("#sheet").scrollTop <= 0 ? e.touches[0].clientY : null; }, { passive: true });
 $("#sheet").addEventListener("touchend", (e) => { if (y0 != null && e.changedTouches[0].clientY - y0 > 90) closeDetail(); y0 = null; });
-$("#runLink").href = RUN_URL;
+// ---------- Suchen direkt in der App ----------
+let photoData = "";
+function shrink(file) {  // Foto verkleinern (max. 1024 px), damit es schnell hochlädt
+  return new Promise((ok, bad) => {
+    const im = new Image();
+    im.onload = () => {
+      const k = Math.min(1, 1024 / Math.max(im.width, im.height));
+      const c = document.createElement("canvas");
+      c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+      c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+      ok(c.toDataURL("image/jpeg", 0.85)); URL.revokeObjectURL(im.src);
+    };
+    im.onerror = bad;
+    im.src = URL.createObjectURL(file);
+  });
+}
+$("#fPhoto").onchange = async (e) => {
+  const f = e.target.files[0];
+  if (!f) return;
+  photoData = await shrink(f);
+  $("#photoPrev").src = photoData; $("#photoPrev").hidden = false; $("#photoX").hidden = false;
+  document.querySelector(".photo").classList.add("has");
+};
+$("#photoX").onclick = (e) => {
+  e.preventDefault(); photoData = ""; $("#fPhoto").value = "";
+  $("#photoPrev").hidden = true; $("#photoX").hidden = true; document.querySelector(".photo").classList.remove("has");
+};
+
+$("#searchForm").onsubmit = async (e) => {
+  e.preventDefault();
+  const query = $("#fQuery").value.trim();
+  if (!query && !photoData) { $("#fMsg").textContent = "Bitte einen Suchbegriff eingeben oder ein Foto wählen."; return; }
+  $("#fGo").disabled = true; $("#fGo").textContent = "Suche läuft …";
+  $("#fMsg").textContent = "Dauert ca. 10 Sekunden.";
+  try {
+    const r = await fetch(API + "/search", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ query, size: $("#fSize").value, max_price: $("#fMax").value, image: photoData || undefined }) });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || "Fehler");
+    const pend = { query: j.query, hits: j.hits, started: j.started, at: Date.now() / 1000, image: photoData ? j.image : "" };
+    localStorage.setItem(PENDING_KEY, JSON.stringify(pend));
+    state.pending = pend; state.search = "pending"; state.plats.clear();
+    $("#fQuery").value = ""; $("#photoX").click();
+    document.querySelector('[data-tab="results"]').click();
+    render(); pollLater();
+  } catch (err) {
+    $("#fMsg").textContent = "Hat nicht geklappt: " + err.message;
+  } finally {
+    $("#fGo").disabled = false; $("#fGo").textContent = "Suchen";
+  }
+};
+
+function instantCard(h) {
+  return `<a class="card" href="${esc(h.url)}" target="_blank" rel="noopener noreferrer">
+    <div class="ph">${img(h.image, h.title)}<div class="badges"><span class="badge">${h.via === "Lens" ? "FOTO-TREFFER" : "SCHNELL"}</span></div></div>
+    <div class="meta"><div class="price">${fmtPrice(h.price, h.currency)}</div><div class="t">${esc(h.title)}</div>
+      <div class="src">${h.color ? `<i class="dot" style="background:${COLOR_HEX[colorName(h.color)] || "#555"}"></i>` : ""}${esc(h.source)}</div></div></a>`;
+}
+
+// Warten auf die genaue Prüfung: data.json neu laden, bis die Suche dort mit neuem Stand auftaucht
+let pollTimer = null;
+function pollLater() { clearTimeout(pollTimer); if (state.pending) pollTimer = setTimeout(checkPending, 30000); }
+async function checkPending() {
+  const p = state.pending;
+  if (!p) return;
+  try {
+    const d = await (await fetch("data.json?t=" + Date.now(), { cache: "no-store" })).json();
+    const s = d.searches.find((x) => x.query.toLowerCase() === p.query.toLowerCase() && (x.last_run || 0) > p.at - 60);
+    state.data = d;
+    if (s) {
+      state.pending = null; localStorage.removeItem(PENDING_KEY);
+      state.search = s.id; render();
+      $("#banner").hidden = false; $("#banner").innerHTML = `Genaue Prüfung fertig: ${s.shown} Funde sehen wirklich gleich aus.`;
+      setTimeout(() => ($("#banner").hidden = true), 8000);
+      return;
+    }
+    if (Date.now() / 1000 - p.at > 20 * 60) { $("#banner").innerHTML = "Die genaue Prüfung dauert ungewöhnlich lange. Die schnellen Treffer bleiben hier stehen."; return; }
+  } catch {}
+  render(); pollLater();
+}
+
+async function deleteSearch(q) {
+  if (!confirm(`Suche „${q}“ löschen?`)) return;
+  try {
+    const r = await fetch(API + "/delete", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ query: q }) });
+    alert(r.ok ? "Wird gelöscht – beim nächsten Update in ein paar Minuten ist sie weg." : "Löschen hat nicht geklappt.");
+  } catch { alert("Keine Verbindung."); }
+}
 
 fetch("data.json", { cache: "no-store" }).then((r) => r.json()).then((d) => {
   state.data = d;
+  if (state.pending) { state.search = "pending"; render(); checkPending(); return; }
   if (d.searches.length === 1) state.search = d.searches[0].id;
   render();
 }).catch(() => { $("#updated").textContent = "Noch keine Daten – der erste Suchlauf bei GitHub läuft noch."; });

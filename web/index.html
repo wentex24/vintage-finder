@@ -30,6 +30,7 @@
 
 <main>
   <section id="v-results">
+    <div class="banner" id="banner" hidden></div>
     <div id="summary"></div>
     <div class="grid" id="grid"></div>
     <p class="empty" id="empty" hidden></p>
@@ -43,12 +44,23 @@
   </section>
 
   <section id="v-searches" hidden>
-    <div class="card-glass">
+    <form class="card-glass" id="searchForm" autocomplete="off">
       <h2>Neue Suche</h2>
-      <p>Neue Suchen startest du bei GitHub mit dem Knopf <b>„Run workflow“</b>. Dort trägst du Suchbegriff, Größe, Höchstpreis und optional den Link zu einem Vorbildfoto ein. Nach etwa 5–10 Minuten stehen die Funde hier.</p>
-      <p class="hint">Tipp: Schreib die Farbe mit in den Suchbegriff, zum Beispiel <i>„Hollister Sherpa Hoodie blau“</i>. Dann siehst du nur blaue.</p>
-      <a class="btn-primary" id="runLink" target="_blank" rel="noopener">Suche bei GitHub starten</a>
-    </div>
+      <label class="field"><span>Was suchst du?</span>
+        <input id="fQuery" placeholder="z. B. Hollister Sherpa Hoodie blau" enterkeyhint="search"></label>
+      <label class="photo" for="fPhoto">
+        <input type="file" accept="image/*" id="fPhoto" hidden>
+        <img id="photoPrev" alt="Vorbildfoto" hidden>
+        <span id="photoTxt">Foto wählen (optional)</span>
+        <button type="button" class="photo-x" id="photoX" hidden aria-label="Foto entfernen">✕</button>
+      </label>
+      <div class="row2">
+        <label class="field"><span>Größe</span><input id="fSize" placeholder="egal" autocapitalize="characters"></label>
+        <label class="field"><span>Max. Preis (€)</span><input id="fMax" inputmode="decimal" placeholder="egal"></label>
+      </div>
+      <button class="btn-primary" type="submit" id="fGo">Suchen</button>
+      <p class="hint" id="fMsg">Schreib die Farbe mit rein (z. B. „blau“) oder nimm ein Foto. Dann siehst du nur diese Farbe.</p>
+    </form>
     <h2 class="sec">Gespeicherte Suchen</h2>
     <div id="searchList"></div>
     <p class="hint center" id="budget"></p>

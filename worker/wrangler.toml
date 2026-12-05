@@ -1,0 +1,14 @@
+# Kleiner kostenloser Helfer für die Handy-App (Cloudflare Workers, Gratis-Tarif).
+# Hält den Google-Suche-Schlüssel (SerpApi) und den GitHub-Startschlüssel geheim (als „Secrets“, nie im Code).
+name = "vintage-finder-api"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+[vars]
+REPO = "wentex24/vintage-finder"
+ALLOWED_ORIGINS = "https://wentex24.github.io,http://localhost:4670"
+DAILY_LIMIT = "20"          # höchstens so viele Suchen pro Tag (schützt das Gratis-Kontingent)
+
+[[kv_namespaces]]
+binding = "VF_KV"
+id = "d37756d9100349699df1c8ade2bd9136"

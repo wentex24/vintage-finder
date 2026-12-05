@@ -2,7 +2,20 @@
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const FAV_KEY = "vf-favs";
-const state = { data: null, search: "all", sort: "best", tab: "results", showHidden: false, favs: new Set(JSON.parse(localStorage.getItem(FAV_KEY) || "[]")) };
+const PLAT_KEY = "vf-plattformen";
+// Plattform-Filter (Reihenfolge = Anzeige). Vinted zuerst, dort liegt der Fokus.
+const PLATFORMS = [
+  ["vinted", "Vinted", (i) => /vinted/i.test(i.source + i.domain)],
+  ["kleinanzeigen", "Kleinanzeigen", (i) => /kleinanzeigen/i.test(i.source + i.domain)],
+  ["depop", "Depop", (i) => /depop/i.test(i.source + i.domain)],
+  ["grailed", "Grailed", (i) => /grailed/i.test(i.source + i.domain)],
+  ["ebay", "eBay", (i) => /ebay/i.test(i.source + i.domain)],
+  ["replika", "Replikas", (i) => i.replica],
+];
+const platOf = (i) => (PLATFORMS.find(([k, , f]) => k !== "shops" && f(i)) || ["shops"])[0];
+PLATFORMS.push(["shops", "Shops", (i) => platOf(i) === "shops"]);
+const state = { data: null, search: "all", sort: "best", tab: "results", showHidden: false, favs: new Set(JSON.parse(localStorage.getItem(FAV_KEY) || "[]")),
+  plats: new Set(JSON.parse(localStorage.getItem(PLAT_KEY) || "[]")) };  // leer = alle
 
 const COLOR_HEX = { "Schwarz": "#111", "Weiß": "#f4f4f0", "Grau": "#8d8f94", "Blau": "#5b8fd8", "Dunkelblau": "#1f2f5c",
   "Rot": "#c4363a", "Grün": "#4f8a4f", "Gelb": "#e6c84a", "Orange": "#e48a3a", "Rosa": "#eaa1b8", "Lila": "#8a5ac8",
@@ -59,7 +72,13 @@ function sorted(list) {
 function render() {
   const d = state.data;
   if (!d) return;
-  const items = d.items.filter((i) => state.search === "all" || i.search_id === state.search);
+  const inSearch = d.items.filter((i) => state.search === "all" || i.search_id === state.search);
+  const items = inSearch.filter((i) => !state.plats.size || state.plats.has(platOf(i)));
+  const counts = {};
+  inSearch.filter((i) => !i.hidden).forEach((i) => (counts[platOf(i)] = (counts[platOf(i)] || 0) + 1));
+  $("#plats").innerHTML = `<button class="chip sm ${state.plats.size ? "" : "on"}" data-p="all">Alle</button>` +
+    PLATFORMS.filter(([k]) => counts[k] || state.plats.has(k)).map(([k, label]) =>
+      `<button class="chip sm ${state.plats.has(k) ? "on" : ""}" data-p="${k}">${label}<small>${counts[k] || 0}</small></button>`).join("");
   const shown = sorted(items.filter((i) => !i.hidden));
   const hidden = items.filter((i) => i.hidden);
 
@@ -67,7 +86,7 @@ function render() {
     .concat(d.searches.map((s) => `<button class="chip ${state.search === s.id ? "on" : ""}" data-s="${s.id}">${esc(s.query)}${s.size ? " · " + esc(s.size) : ""}<small>${s.shown}</small></button>`)).join("");
 
   const s = d.searches.find((x) => x.id === state.search);
-  $("#summary").innerHTML = s ? summaryHtml(s) : (d.searches.length === 1 ? summaryHtml(d.searches[0]) : "");
+  $("#summary").innerHTML = state.plats.size ? "" : s ? summaryHtml(s) : (d.searches.length === 1 ? summaryHtml(d.searches[0]) : "");
   $("#grid").innerHTML = shown.map(cardHtml).join("");
   $("#empty").hidden = shown.length > 0;
   $("#empty").textContent = d.searches.length ? "Noch keine Funde, die wirklich gleich aussehen." : "Noch keine Suche. Leg im Tab „Suchen“ eine an.";
@@ -85,8 +104,8 @@ function render() {
     <span>Zuletzt gesucht ${ago(x.last_run)}</span></div>
     <div class="n"><b>${x.shown}</b><span>passend</span></div></div>`).join("") || '<p class="empty">Noch keine gespeicherte Suche.</p>';
   $("#budget").textContent = d.serp ? `Google-Suchen diesen Monat: ${d.serp.used} von ${d.serp.budget} (kostenlos)` : "";
-  $("#updated").textContent = `Aktualisiert ${ago(d.updated)} · ${shown.length} passende Funde`;
-  $("#sortBtn").textContent = { best: "Beste", cheap: "Günstigste", new: "Neueste" }[state.sort];
+  $("#updated").textContent = `Aktualisiert ${ago(d.updated)} · ${shown.length} passende Funde` + (state.plats.size ? " (gefiltert)" : "");
+  $("#sortBtn").textContent = "↕ " + { best: "Beste zuerst", cheap: "Günstigste zuerst", new: "Neueste zuerst" }[state.sort];
 }
 
 const colorName = (fam) => ({ schwarz: "Schwarz", weiss: "Weiß", grau: "Grau", blau: "Blau", navy: "Dunkelblau", rot: "Rot",
@@ -145,6 +164,13 @@ document.addEventListener("click", (e) => {
   if (f) { e.stopPropagation(); toggleFav(+f.dataset.fav); return; }
   const c = e.target.closest(".card, .pick");
   if (c) { openDetail(+c.dataset.id); return; }
+  const pc = e.target.closest("[data-p]");
+  if (pc) {
+    const k = pc.dataset.p;
+    if (k === "all") state.plats.clear(); else state.plats.has(k) ? state.plats.delete(k) : state.plats.add(k);
+    localStorage.setItem(PLAT_KEY, JSON.stringify([...state.plats]));
+    render(); return;
+  }
   const ch = e.target.closest(".chip");
   if (ch) { state.search = ch.dataset.s === "all" ? "all" : +ch.dataset.s; state.showHidden = false; render(); scrollTo({ top: 0, behavior: "smooth" }); return; }
   const t = e.target.closest("[data-tab]");
@@ -153,7 +179,7 @@ document.addEventListener("click", (e) => {
     document.querySelectorAll("[data-tab]").forEach((b) => b.classList.toggle("on", b === t));
     ["results", "favs", "searches"].forEach((k) => ($("#v-" + k).hidden = k !== state.tab));
     $("#title").textContent = { results: "Funde", favs: "Favoriten", searches: "Suchen" }[state.tab];
-    $("#chips").hidden = state.tab !== "results"; $("#sortBtn").hidden = state.tab !== "results";
+    $("#chips").hidden = state.tab !== "results"; $("#plats").hidden = state.tab !== "results"; $("#sortBtn").hidden = state.tab !== "results";
     scrollTo(0, 0);
   }
 });

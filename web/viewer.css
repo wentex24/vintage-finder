@@ -57,6 +57,9 @@ h1 { margin: 0; font-size: 32px; letter-spacing: -.02em; font-weight: 750; }
 .chip { color: var(--muted); }
 .chip.on { color: #111; background: var(--accent); border-color: transparent; box-shadow: 0 4px 12px rgba(0,0,0,.35); }
 .chip small { opacity: .7; font-weight: 500; margin-left: 4px; }
+.chips.plats { margin-top: 6px; }
+.chip.sm { padding: 6px 12px; font-size: 13px; }
+.chip.sm.on { background: rgba(255,255,255,.9); color: #111; box-shadow: none; }
 
 main { padding: 6px 14px 0; max-width: 1100px; margin: 0 auto; }
 

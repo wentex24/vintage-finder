@@ -14,6 +14,7 @@ import asyncio
 import hashlib
 import json
 import math
+import re
 import os
 import shutil
 import time
@@ -168,7 +169,7 @@ def _slim(it: dict, now: float) -> dict:
     return {
         "id": it["id"], "search_id": it["search_id"], "title": it["title"], "url": it["url"],
         "price": it["price"], "currency": it["currency"], "shipping": it.get("shipping"),
-        "source": (src.label if src else it["source"]).replace(" (via Google)", ""), "domain": it["domain"],
+        "source": re.sub(r"s*(.*)", "", src.label if src else it["source"]), "domain": it["domain"],
         "images": [u for u in remote if isinstance(u, str) and u.startswith("http")][:6],
         "size": it.get("size") or "", "condition": it.get("condition_text") or "",
         "replica": bool(it["replica"]), "total": it.get("total"), "scores": sc,

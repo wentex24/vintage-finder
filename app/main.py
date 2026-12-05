@@ -147,7 +147,9 @@ async def notify_test():
 # ---------- Einrichtung (Schlüssel im Dashboard eintragen) ----------
 def _local_only(request: Request):
     # Schlüssel nur vom PC selbst ändern lassen – nicht von anderen Geräten im WLAN.
-    if (request.client.host if request.client else "") not in ("127.0.0.1", "::1", "localhost", "testclient"):
+    # Über Tailscale (Handy) kommen Anfragen scheinbar von 127.0.0.1, tragen aber Weiterleitungs-Header.
+    forwarded = any(h in request.headers for h in ("x-forwarded-for", "tailscale-user-login", "forwarded"))
+    if forwarded or (request.client.host if request.client else "") not in ("127.0.0.1", "::1", "localhost", "testclient"):
         raise HTTPException(403, "Schlüssel kann man nur direkt am PC eintragen.")
 
 

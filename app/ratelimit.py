@@ -29,7 +29,10 @@ def state(name: str) -> dict:
     with db.conn() as c:
         r = c.execute("SELECT * FROM source_state WHERE name=?", (name,)).fetchone()
         if not r:
-            c.execute("INSERT INTO source_state(name) VALUES(?)", (name,))
+            from .sources import REGISTRY  # spät importieren (Kreis-Import)
+            src = REGISTRY.get(name)
+            c.execute("INSERT INTO source_state(name, enabled) VALUES(?, ?)",
+                      (name, int(getattr(src, "default_enabled", True))))
             r = c.execute("SELECT * FROM source_state WHERE name=?", (name,)).fetchone()
     return dict(r)
 

@@ -30,7 +30,7 @@ SEARCHES = ROOT / "searches.json"
 WEB = ROOT / "web"
 OUT = ROOT / "_site"
 REFS = config.DATA / "refs"
-CALLS_PER_RUN = 7          # Google-Suchen (SerpApi) pro Suchlauf, gemessen
+CALLS_PER_RUN = 7          # Google-Suchen (SerpApi) pro Suchlauf: Lens (nur mit Foto), Shopping, Web, Vinted, Kleinanzeigen, Depop, Grailed
 RUN_NOW: set[int] = set()
 
 

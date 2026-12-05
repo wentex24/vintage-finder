@@ -185,6 +185,11 @@ def _slim(it: dict, now: float) -> dict:
 
 async def main():
     db.init()
+    # Auf GitHub gibt es keine Schalter-Oberfläche: Quellen immer auf ihre Standard-Einstellung setzen
+    for name, src in REGISTRY.items():
+        ratelimit.state(name)
+        with db.conn() as c:
+            c.execute("UPDATE source_state SET enabled=? WHERE name=?", (int(src.default_enabled), name))
     lst = load_list()
     lst, new_entry = apply_input(lst)
     ids = await sync(lst)
